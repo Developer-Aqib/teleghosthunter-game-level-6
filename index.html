@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invisible Ghost Hunter - Level 6</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Base Styling */
+        body {
+            background-color: #050505;
+            color: #e0e0e0;
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        /* CRT Scanline Overlay Effect */
+        body::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* Game Container */
+        .game-container {
+            width: 100%;
+            /* max-width: 1000px; */
+            border: 2px solid #ef4444; 
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.3), inset 0 0 20px rgba(239, 68, 68, 0.2);
+            background-color: #0a0a0a;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            z-index: 5;
+        }
+
+        /* Header & Score */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: linear-gradient(180deg, #1a0505 0%, #0a0a0a 100%);
+            border-radius: 10px;
+            border-bottom: 2px solid #ef4444;
+            position: relative;
+        }
+
+        .title-container {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .title {
+            font-size: 1.4rem;
+            color: #ef4444;
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.8), 2px 2px 0px rgba(0,0,0,1);
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            font-size: 0.8rem;
+            color: #888;
+            letter-spacing: 5px;
+        }
+
+        .score-display {
+            font-size: 2rem;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 5px 20px;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid #ef4444;
+            border-radius: 8px;
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+            box-shadow: inset 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #222;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: -5px;
+            border: 1px solid #440000;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: #ef4444;
+            box-shadow: 0 0 10px #ef4444;
+            transition: width 0.3s ease-out;
+        }
+
+        /* Canvas - Game Area */
+        #gameCanvas {
+            width: 100%;
+            height: 550px;
+            flex-grow: 1;
+            background-color: #000000; 
+            border-radius: 10px;
+            cursor: none;
+            margin: 0;
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.8);
+            touch-action: none;
+        }
+
+        /* Message Overlay */
+        .message-box {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 15px 40px;
+            background: rgba(10, 10, 10, 0.95);
+            border: 2px solid;
+            border-radius: 8px;
+            z-index: 100;
+            display: none;
+            text-align: center;
+            pointer-events: none;
+            text-transform: uppercase;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        /* Overlays / Modals */
+        .modal {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border-radius: 15px;
+            padding: 30px;
+        }
+
+        .modal-content-box {
+            background: #0a0a0a;
+            border: 2px solid #ef4444;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 0 50px rgba(239, 68, 68, 0.4), inset 0 0 20px rgba(239, 68, 68, 0.2);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal h2 {
+            color: #ef4444;
+            font-size: 2.5rem;
+            margin-top: 0;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px #ef4444;
+            letter-spacing: 3px;
+        }
+
+        .modal p {
+            color: #aaa;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        /* Stats Grid for Level 6 End */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            color: #fff;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+        .stat-value.highlight { color: #ef4444; text-shadow: 0 0 10px rgba(239, 68, 68, 0.8); }
+
+        /* Buttons */
+        .action-btn {
+            padding: 15px 40px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            background: transparent;
+            color: #ef4444;
+            border: 2px solid #ef4444;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn:hover {
+            background: #ef4444;
+            color: #000;
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.8);
+            transform: scale(1.05);
+        }
+
+        /* Feedback texts */
+        .hit-feedback { border-color: #ef4444; color: #ef4444; box-shadow: 0 0 30px rgba(239,68,68,0.5); }
+        .miss-feedback { border-color: #555; color: #aaa; box-shadow: 0 0 30px rgba(85,85,85,0.5); }
+        .anomaly-feedback { border-color: #00e5ff; color: #00e5ff; box-shadow: 0 0 30px rgba(0,229,255,0.5); }
+
+        @media (max-width: 700px) {
+            #gameCanvas { height: 400px; }
+            .title { font-size: 1rem; }
+            .score-display { font-size: 1.2rem; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <script>
+        document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        }, false);
+        
+        document.addEventListener('keydown', (event) => {
+    // Check for F12
+    if (event.key === "F12") {
+        event.preventDefault();
+    }
+
+    // Check for Ctrl+Shift+I (Inspect), Ctrl+Shift+J (Console), or Ctrl+U (Source)
+    if (event.ctrlKey && (event.shiftKey && (event.key === 'I' || event.key === 'J') || event.key === 'U')) {
+        event.preventDefault();
+    }
+});
+    </script>
+</head>
+<body>
+
+<div class="game-container" id="gameUI">
+    <div class="header">
+        <div class="title-container">
+            <div class="title">LEVEL 6</div>
+            <div class="subtitle">GLITCH DIMENSION</div>
+        </div>
+        <div id="score" class="score-display">0 / 60</div>
+    </div>
+    
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="messageBox" class="message-box">
+        <span id="messageContent"></span>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="startModal" class="modal">
+        <div class="modal-content-box">
+            <h2>SYSTEM CORRUPTED</h2>
+            <p>Welcome to Level 6.<br>The dimension is collapsing. Eliminate ghosts and clear anomalies to stabilize the sector.</p>
+            <p style="color:#ef4444; font-size:0.9rem;">TARGET: 60 COINS TO ESCAPE</p>
+            <button class="action-btn" id="startBtn">INITIALIZE HUNT</button>
+        </div>
+    </div>
+
+    <!-- Completion Modal -->
+    <div id="completionModal" class="modal" style="display: none;">
+        <div class="modal-content-box">
+            <h2>DIMENSIONAL BREACH</h2>
+            <p>You have survived the collapse of the simulation.</p>
+            
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="stat-label">Ghosts Hunted</span>
+                    <span class="stat-value" id="statGhosts">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label" style="color:#00e5ff;">Anomalies Cleared</span>
+                    <span class="stat-value" id="statAnomalies" style="color:#00e5ff;">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Shots Missed</span>
+                    <span class="stat-value highlight" id="statMisses">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Overall Accuracy</span>
+                    <span class="stat-value" id="statAccuracy">0%</span>
+                </div>
+            </div>
+
+            <button class="action-btn" onclick="window.location.reload()">RE-ENTER REALITY</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    /** * AUDIO ENGINE - Synthesizing Glitch SFX */
+    const GameAudio = {
+        ctx: null,
+        masterGain: null,
+        
+        init() {
+            try {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.connect(this.ctx.destination);
+                this.startAmbience();
+            } catch(e) { console.warn("Audio Context failed"); }
+        },
+
+        startAmbience() {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(40, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+            
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(200, this.ctx.currentTime);
+            
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start();
+        },
+
+        playHit() {
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(10, this.ctx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.2);
+        },
+
+        playMiss() {
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(80, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.1);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.1);
+        },
+
+        playAnomaly() {
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.3);
+        }
+    };
+
+    // Game Constants
+    const CANVAS_ID = 'gameCanvas';
+    const GHOST_RADIUS = 35;
+    const ANOMALY_RADIUS = 25;
+    const FEEDBACK_DURATION = 600;
+    const GHOST_TELEPORT_INTERVAL = 1100; 
+    const TARGET_SCORE = 60; 
+
+    // Game Variables
+    let canvas, ctx;
+    let score = 0;
+    let gameState = 'start'; // start, playing, gameover
+    
+    // STATS
+    let stats = {
+        ghostsHunted: 0,
+        anomaliesCleared: 0,
+        shotsMissed: 0
+    };
+
+    let ghostX = -100, ghostY = -100;
+    let mouseX = 0, mouseY = 0;
+    let roadOffset = 0; 
+    let buildings = []; 
+    let anomalies = [];
+    let particles = [];
+    let lastGhostTeleport = 0;
+    
+    const SCROLL_SPEED = 12; 
+    const BOUNCE_SPEED = 50;
+    const horizonY = 240;
+    const ROAD_WIDTH_TOP = 150;
+    const ROAD_WIDTH_BOTTOM_FACTOR = 2.2;
+
+    const hunterImg = new Image();
+    hunterImg.src = 'image_9fc0ff.jpg'; // Preserving your requested image source
+
+    // DOM Elements
+    const scoreElement = document.getElementById('score');
+    const progressBar = document.getElementById('progressBar');
+    const messageBox = document.getElementById('messageBox');
+    const messageContent = document.getElementById('messageContent');
+    const completionModal = document.getElementById('completionModal');
+    const startModal = document.getElementById('startModal');
+    const startBtn = document.getElementById('startBtn');
+
+    function playVoiceLocal(text, pitch = 0.7) { 
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.pitch = pitch; 
+            utterance.rate = 1.1;
+            utterance.volume = 0.5;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    function showFeedback(text, className) {
+        if (gameState !== 'playing') return;
+        messageContent.textContent = text;
+        messageBox.className = 'message-box ' + className;
+        messageBox.style.display = 'block';
+        setTimeout(() => { messageBox.style.display = 'none'; }, FEEDBACK_DURATION);
+    }
+
+    function updateScoreDisplay() {
+        scoreElement.textContent = `${score} / ${TARGET_SCORE}`;
+        let progressPercent = Math.min((score / TARGET_SCORE) * 100, 100);
+        progressBar.style.width = `${progressPercent}%`;
+
+        if (score >= TARGET_SCORE && gameState === 'playing') {
+            finishLevel();
+        }
+    }
+
+    function finishLevel() {
+        gameState = 'gameover';
+        
+        // Populate Stats
+        document.getElementById('statGhosts').textContent = stats.ghostsHunted;
+        document.getElementById('statAnomalies').textContent = stats.anomaliesCleared;
+        document.getElementById('statMisses').textContent = stats.shotsMissed;
+        
+        let totalShots = stats.ghostsHunted + stats.anomaliesCleared + stats.shotsMissed;
+        let accuracy = totalShots > 0 ? Math.round(((stats.ghostsHunted + stats.anomaliesCleared) / totalShots) * 100) : 0;
+        document.getElementById('statAccuracy').textContent = `${accuracy}%`;
+
+        setTimeout(() => {
+            completionModal.style.display = 'flex';
+            playVoiceLocal("Simulation terminated. You are the glitch.");
+        }, 1000); // slight delay for dramatic effect
+    }
+
+    function spawnParticles(x, y, color) {
+        for (let i = 0; i < 20; i++) {
+            particles.push({
+                x: x, y: y,
+                vx: (Math.random() - 0.5) * 15,
+                vy: (Math.random() - 0.5) * 15,
+                life: 1,
+                color: color,
+                size: Math.random() * 4 + 2
+            });
+        }
+    }
+
+    function drawParticles() {
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.03;
+            
+            if (p.life <= 0) {
+                particles.splice(i, 1);
+                continue;
+            }
+            
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+    }
+
+    function teleportGhost() {
+        if (gameState !== 'playing') return;
+        ghostX = (canvas.width / 2) + (Math.random() - 0.5) * (canvas.width * 0.85);
+        ghostY = horizonY + Math.random() * (canvas.height - horizonY - 120);
+        lastGhostTeleport = Date.now();
+
+        if (Math.random() > 0.4 && anomalies.length < 3) {
+            spawnAnomaly();
+        }
+    }
+
+    function spawnAnomaly() {
+        anomalies.push({
+            x: (canvas.width / 2) + (Math.random() - 0.5) * (canvas.width * 0.8),
+            y: horizonY + Math.random() * (canvas.height - horizonY - 100),
+            life: 2.0, // Stays slightly longer
+            hue: Math.random() > 0.5 ? 180 : 280 // Cyan or Purple
+        });
+    }
+
+    function initBuildings() {
+        buildings = [];
+        for (let i = 0; i < 30; i++) {
+            spawnBuilding(horizonY - Math.random() * 150); 
+        }
+    }
+
+    function spawnBuilding(yPos = horizonY - 10) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const isSpire = Math.random() > 0.5;
+        buildings.push({
+            type: isSpire ? 'spire' : 'monolith',
+            side: side,
+            y: yPos,
+            width: isSpire ? (30 + Math.random() * 50) : (100 + Math.random() * 200),
+            height: isSpire ? (600 + Math.random() * 1000) : (200 + Math.random() * 500), 
+            color: '#030303',
+            neonColor: Math.random() > 0.4 ? '#ef4444' : '#ffffff',
+            glitchFactor: Math.random() * 15
+        });
+    }
+
+    function drawSky() {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, '#000000');
+        skyGrad.addColorStop(1, '#3a0202'); 
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, canvas.width, horizonY);
+
+        // Digital rain / glitched sky lines
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.1)';
+        ctx.lineWidth = 1;
+        for(let i=0; i < 15; i++) {
+            const gy = Math.random() * horizonY;
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.lineTo(canvas.width, gy);
+            ctx.stroke();
+        }
+    }
+
+    function drawRoad() {
+        const centerX = canvas.width / 2;
+        const roadWidthBottom = canvas.width * ROAD_WIDTH_BOTTOM_FACTOR;
+
+        ctx.fillStyle = '#080808';
+        ctx.fillRect(0, horizonY, canvas.width, canvas.height - horizonY);
+
+        // Main Road
+        ctx.fillStyle = '#020202';
+        ctx.beginPath();
+        ctx.moveTo(centerX - ROAD_WIDTH_TOP, horizonY);
+        ctx.lineTo(centerX + ROAD_WIDTH_TOP, horizonY);
+        ctx.lineTo(centerX + roadWidthBottom/2, canvas.height);
+        ctx.lineTo(centerX - roadWidthBottom/2, canvas.height);
+        ctx.fill();
+
+        // Neon Road Edges
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 5;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = '#ef4444';
+        
+        ctx.beginPath();
+        ctx.moveTo(centerX - ROAD_WIDTH_TOP, horizonY);
+        ctx.lineTo(centerX - roadWidthBottom/2, canvas.height);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(centerX + ROAD_WIDTH_TOP, horizonY);
+        ctx.lineTo(centerX + roadWidthBottom/2, canvas.height);
+        ctx.stroke();
+
+        // Dashed Center Line
+        ctx.strokeStyle = '#ffffff';
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([20, 80]);
+        ctx.lineDashOffset = -roadOffset;
+
+        ctx.beginPath();
+        ctx.moveTo(centerX, horizonY);
+        ctx.lineTo(centerX, canvas.height);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.shadowBlur = 0;
+        if(gameState === 'playing') {
+            roadOffset = (roadOffset + SCROLL_SPEED * 2) % 100;
+        }
+    }
+
+    function drawBuildings() {
+        buildings.sort((a,b) => a.y - b.y); 
+        
+        buildings.forEach((b, index) => {
+            const normalizedY = (b.y - horizonY) / (canvas.height - horizonY);
+            if (normalizedY < 0) {
+                 b.y += 2;
+                 return;
+            }
+
+            const scale = Math.max(0.015, normalizedY * 5); 
+            const centerX = canvas.width / 2;
+            const roadWidthBottom = canvas.width * ROAD_WIDTH_BOTTOM_FACTOR;
+            const currentRoadHalfWidth = ROAD_WIDTH_TOP + (roadWidthBottom/2 - ROAD_WIDTH_TOP) * normalizedY;
+            
+            const bW = b.width * scale;
+            const bH = b.height * scale;
+            
+            const glitchX = (Math.random() - 0.5) * b.glitchFactor * scale;
+            const screenX = centerX + (currentRoadHalfWidth + bW/2 + 30 * scale) * b.side + glitchX;
+            const screenY = b.y;
+
+            if (screenY > horizonY) {
+                ctx.fillStyle = b.color;
+                ctx.fillRect(screenX - bW/2, screenY - bH, bW, bH);
+                
+                ctx.strokeStyle = b.neonColor;
+                ctx.lineWidth = 1.5 * scale;
+                ctx.strokeRect(screenX - bW/2, screenY - bH, bW, bH);
+
+                // Glitch windows
+                if (Math.random() > 0.85) {
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(screenX - bW/2, screenY - bH + Math.random() * bH, bW, 3 * scale);
+                }
+            }
+
+            if (gameState === 'playing') {
+                b.y += SCROLL_SPEED * (0.8 + normalizedY * 2.5); 
+                if (b.y > canvas.height + 1500) {
+                    buildings.splice(index, 1);
+                    spawnBuilding(horizonY - 20); 
+                }
+            }
+        });
+    }
+
+    function drawAnomalies() {
+        for (let i = anomalies.length - 1; i >= 0; i--) {
+            const a = anomalies[i];
+            ctx.save();
+            ctx.translate(a.x + (Math.random()-0.5)*4, a.y + (Math.random()-0.5)*4);
+            ctx.strokeStyle = `hsla(${a.hue}, 100%, 50%, ${a.life})`;
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = `hsla(${a.hue}, 100%, 50%, 1)`;
+            
+            const pulse = 1 + Math.sin(Date.now() / 100) * 0.2;
+            ctx.scale(pulse, pulse);
+
+            ctx.beginPath();
+            ctx.moveTo(-ANOMALY_RADIUS, 0);
+            ctx.lineTo(0, -ANOMALY_RADIUS);
+            ctx.lineTo(ANOMALY_RADIUS, 0);
+            ctx.lineTo(0, ANOMALY_RADIUS);
+            ctx.closePath();
+            ctx.stroke();
+
+            // Inner core
+            ctx.fillStyle = `hsla(${a.hue}, 100%, 80%, ${a.life})`;
+            ctx.beginPath();
+            ctx.arc(0,0, 5, 0, Math.PI*2);
+            ctx.fill();
+
+            ctx.restore();
+            
+            if (gameState === 'playing') {
+                a.life -= 0.015;
+                if (a.life <= 0) anomalies.splice(i, 1);
+            }
+        }
+    }
+
+    function drawGhost() {
+        if (gameState !== 'playing') return;
+        
+        ctx.save();
+        const driftX = Math.sin(Date.now() / 250) * 6;
+        const driftY = Math.cos(Date.now() / 350) * 4;
+        const baseX = ghostX + driftX;
+        const baseY = ghostY + driftY;
+        
+        // Ghost Outline
+        ctx.beginPath();
+        ctx.arc(baseX, baseY - 5, 20, Math.PI, 0);
+        ctx.bezierCurveTo(baseX + 25, baseY - 5, baseX + 30, baseY + 20, baseX + 35, baseY + 30);
+        ctx.lineTo(baseX - 35, baseY + 30);
+        ctx.bezierCurveTo(baseX - 30, baseY + 20, baseX - 25, baseY - 5, baseX - 20, baseY - 5);
+        
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.2)';
+        ctx.setLineDash([2, 5]); 
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        
+        // Glitch slice effect
+        ctx.save();
+        ctx.clip();
+        if (Math.random() > 0.7) {
+            ctx.drawImage(canvas, baseX-40, baseY-30, 80, 60, baseX-40 + (Math.random()-0.5)*15, baseY-30, 80, 60);
+        }
+        ctx.restore();
+
+        // Eyes
+        const eyeWidth = 12;
+        const eyeHeight = 5;
+        const eyeSpacing = 12;
+
+        const drawEye = (offsetX) => {
+            ctx.save();
+            ctx.translate(baseX + offsetX, baseY);
+            ctx.rotate(offsetX > 0 ? 0.2 : -0.2);
+            
+            ctx.fillStyle = 'rgba(255, 50, 50, 0.6)';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#ff0000';
+            ctx.fillRect(-eyeWidth/2, -eyeHeight/2, eyeWidth, eyeHeight);
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-eyeWidth/4, -1, eyeWidth/2, 2);
+            ctx.restore();
+        };
+
+        drawEye(-eyeSpacing);
+        drawEye(eyeSpacing);
+        ctx.restore();
+    }
+
+    function drawHunterFallback(x, y, width, height) {
+        // Futuristic Hovercraft shape
+        ctx.save();
+        ctx.translate(0, 20); // shift down slightly
+        
+        // Thruster glow
+        ctx.shadowBlur = 30;
+        ctx.shadowColor = "#ef4444";
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.ellipse(0, 30, 40, 15, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Main body
+        ctx.fillStyle = "#111";
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-40, 30);
+        ctx.lineTo(-20, -10);
+        ctx.lineTo(20, -10);
+        ctx.lineTo(40, 30);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cockpit window
+        ctx.fillStyle = "rgba(239, 68, 68, 0.3)";
+        ctx.strokeStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.moveTo(-15, 10);
+        ctx.lineTo(-10, -5);
+        ctx.lineTo(10, -5);
+        ctx.lineTo(15, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Gun barrel
+        ctx.fillStyle = "#222";
+        ctx.fillRect(-4, -40, 8, 35);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(-2, -40, 4, 10);
+
+        ctx.restore();
+    }
+
+    function drawTacticalCrosshair() {
+        if(gameState !== 'playing') return;
+        
+        ctx.save();
+        ctx.translate(mouseX, mouseY);
+        
+        // Rotate crosshair slowly
+        ctx.rotate(Date.now() * 0.001);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#ef4444';
+        ctx.lineWidth = 2;
+
+        // Outer Circle
+        ctx.beginPath();
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner Dot
+        ctx.beginPath();
+        ctx.arc(0, 0, 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+
+        // Cross lines
+        const lineLen = 10;
+        const offset = 10;
+        ctx.beginPath();
+        ctx.moveTo(-offset - lineLen, 0); ctx.lineTo(-offset, 0); // Left
+        ctx.moveTo(offset, 0); ctx.lineTo(offset + lineLen, 0);   // Right
+        ctx.moveTo(0, -offset - lineLen); ctx.lineTo(0, -offset); // Top
+        ctx.moveTo(0, offset); ctx.lineTo(0, offset + lineLen);   // Bottom
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function draw() {
+        if (!ctx) return;
+
+        if (gameState === 'playing' && Date.now() - lastGhostTeleport > GHOST_TELEPORT_INTERVAL) {
+            teleportGhost();
+        }
+
+        drawSky();
+        drawRoad();
+        drawBuildings();
+        drawAnomalies();
+        drawGhost();
+        drawParticles();
+
+        // Draw Player (Hunter)
+        const hunterWidth = 130;
+        const hunterHeight = 130;
+        const hunterX = canvas.width / 2;
+        const hunterY = canvas.height - 80;
+        const runBounce = gameState === 'playing' ? Math.sin(Date.now() / BOUNCE_SPEED) * 5 : 0;
+
+        ctx.save();
+        ctx.translate(hunterX, hunterY + runBounce);
+        const angle = Math.atan2(mouseY - (hunterY + runBounce), mouseX - hunterX);
+        ctx.rotate(angle + Math.PI/2); 
+        
+        if (Math.random() > 0.95 && gameState === 'playing') {
+            ctx.translate((Math.random()-0.5)*8, 0); // Screen shake effect on player
+        }
+
+        try {
+            if(hunterImg.complete && hunterImg.naturalHeight !== 0) {
+                ctx.drawImage(hunterImg, -hunterWidth/2, -hunterHeight/2, hunterWidth, hunterHeight);
+            } else {
+                drawHunterFallback(0, 0, hunterWidth, hunterHeight);
+            }
+        } catch(e) {
+            drawHunterFallback(0, 0, hunterWidth, hunterHeight);
+        }
+        ctx.restore();
+
+        drawTacticalCrosshair();
+
+        requestAnimationFrame(draw);
+    }
+
+    function handleShoot(e) {
+        if (gameState !== 'playing') return;
+        
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+        const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+
+        let hitSomething = false;
+
+        // Check Anomalies First
+        for (let i = anomalies.length - 1; i >= 0; i--) {
+            const a = anomalies[i];
+            const dist = Math.sqrt((x - a.x)**2 + (y - a.y)**2);
+            if (dist < ANOMALY_RADIUS + 25) {
+                score += 5;
+                stats.anomaliesCleared++;
+                spawnParticles(a.x, a.y, '#00e5ff');
+                anomalies.splice(i, 1);
+                showFeedback('VOID CLEARED', 'anomaly-feedback');
+                playVoiceLocal("System repair.", 0.5);
+                GameAudio.playAnomaly();
+                hitSomething = true;
+                break; // Only hit one anomaly at a time
+            }
+        }
+
+        // If didn't hit anomaly, check ghost
+        if (!hitSomething) {
+            const dx = x - ghostX;
+            const dy = y - ghostY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance < GHOST_RADIUS + 10) { // Slight forgiveness radius
+                score++;
+                stats.ghostsHunted++;
+                spawnParticles(ghostX, ghostY, '#ef4444');
+                showFeedback('NEUTRALIZED', 'hit-feedback');
+                playVoiceLocal("Target nullified.", 0.6);
+                GameAudio.playHit();
+                teleportGhost(); 
+                hitSomething = true;
+            }
+        }
+
+        // If completely missed
+        if (!hitSomething) {
+            stats.shotsMissed++;
+            showFeedback('ERROR', 'miss-feedback');
+            playVoiceLocal("Calibration error.", 0.4);
+            GameAudio.playMiss();
+        }
+
+        updateScoreDisplay();
+        drawMuzzleFlash(x, y);
+    }
+
+    function drawMuzzleFlash(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        
+        // Inner white flash
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = '#ef4444';
+        
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Spiky flash bursts
+        for(let i=0; i<4; i++) {
+            ctx.rotate(Math.PI/2);
+            ctx.beginPath();
+            ctx.moveTo(-5, 0);
+            ctx.lineTo(0, -35);
+            ctx.lineTo(5, 0);
+            ctx.fill();
+        }
+        
+        ctx.restore();
+    }
+
+    function updateMousePos(e) {
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        mouseX = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+        mouseY = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+    }
+
+    function resizeCanvas() {
+        const container = canvas.parentElement;
+        canvas.width = container.clientWidth;
+        canvas.height = 550; 
+        initBuildings();
+    }
+
+    function startGame() {
+        GameAudio.init();
+        startModal.style.display = 'none';
+        gameState = 'playing';
+        score = 0;
+        stats = { ghostsHunted: 0, anomaliesCleared: 0, shotsMissed: 0 };
+        updateScoreDisplay();
+        teleportGhost();
+        playVoiceLocal("Initialize sequence.", 0.8);
+    }
+
+    function initSystem() {
+        canvas = document.getElementById(CANVAS_ID);
+        ctx = canvas.getContext('2d');
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // Input handlers
+        canvas.addEventListener('mousemove', updateMousePos);
+        canvas.addEventListener('mousedown', handleShoot);
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); updateMousePos(e); }, {passive: false});
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); updateMousePos(e); handleShoot(e); }, {passive: false});
+
+        startBtn.addEventListener('click', startGame);
+
+        requestAnimationFrame(draw);
+    }
+
+    window.onload = initSystem;
+</script>
+
+</body>
+</html>
